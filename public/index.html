@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品圖轉影片 (Gemini Veo)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            border-top-color: #3498db;
+            -webkit-animation: spinner 1.5s linear infinite;
+            animation: spinner 1.5s linear infinite;
+        }
+
+        @keyframes spinner {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen p-8">
+    <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
+        <h1 class="text-2xl font-bold mb-6 text-center text-gray-800">商品圖產生 8 秒影片 (Gemini Veo)</h1>
+
+        <form id="uploadForm" class="space-y-6">
+            <!-- Image Upload -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700">上傳商品圖</label>
+                <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md relative cursor-pointer hover:border-blue-500 transition-colors"
+                    id="drop-area">
+                    <div class="space-y-1 text-center">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none"
+                            viewBox="0 0 48 48" aria-hidden="true">
+                            <path
+                                d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <div class="flex text-sm text-gray-600 justify-center">
+                            <label for="image-upload"
+                                class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                <span>選擇圖片</span>
+                                <input id="image-upload" name="image" type="file" accept="image/*" class="sr-only"
+                                    required>
+                            </label>
+                            <p class="pl-1">或拖曳至此</p>
+                        </div>
+                        <p class="text-xs text-gray-500">PNG, JPG, GIF</p>
+                    </div>
+                </div>
+                <div id="image-preview" class="mt-4 hidden">
+                    <img id="preview-img" src="#" alt="預覽圖片" class="max-h-64 mx-auto rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <!-- Style Selection -->
+            <div>
+                <label for="style-select" class="block text-sm font-medium text-gray-700">選擇風格</label>
+                <select id="style-select" name="style"
+                    class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border">
+                    <option value="cinematic">電影感 (Cinematic)</option>
+                    <option value="dynamic">動感 (Dynamic)</option>
+                    <option value="elegant">優雅 (Elegant)</option>
+                    <option value="cyberpunk">賽博龐克 (Cyberpunk)</option>
+                    <option value="minimalist">極簡 (Minimalist)</option>
+                </select>
+            </div>
+
+            <!-- Custom Prompt -->
+            <div>
+                <label for="prompt-input" class="block text-sm font-medium text-gray-700">自訂提示詞 (選填)</label>
+                <textarea id="prompt-input" name="customPrompt" rows="3"
+                    class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    placeholder="請輸入您希望影片呈現的額外細節，例如：加上櫻花飄落的背景..."></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <div>
+                <button type="submit" id="submit-btn"
+                    class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    產生影片
+                </button>
+            </div>
+        </form>
+
+        <!-- Loading State -->
+        <div id="loading-state" class="hidden mt-8 text-center">
+            <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mx-auto mb-4">
+            </div>
+            <p class="text-gray-600 font-semibold">Gemini Veo 正在產生 8 秒影片，請稍候...</p>
+        </div>
+
+        <!-- Result Section -->
+        <div id="result-section" class="hidden mt-8 p-4 bg-green-50 rounded-md border border-green-200 text-center">
+            <h3 class="text-lg font-medium text-green-800 mb-2">影片產生完成！</h3>
+            <p class="text-sm text-green-600 mb-4">您的 8 秒商品影片已準備就緒。</p>
+            <a id="download-btn" href="#" download="product-video.mp4"
+                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                <svg class="mr-2 -ml-1 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                下載影片
+            </a>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-message" class="hidden mt-4 p-4 bg-red-50 rounded-md border border-red-200">
+            <p class="text-sm text-red-600 text-center" id="error-text">發生錯誤</p>
+        </div>
+    </div>
+
+    <script>
+        const imageUpload = document.getElementById('image-upload');
+        const imagePreview = document.getElementById('image-preview');
+        const previewImg = document.getElementById('preview-img');
+        const form = document.getElementById('uploadForm');
+        const submitBtn = document.getElementById('submit-btn');
+        const loadingState = document.getElementById('loading-state');
+        const resultSection = document.getElementById('result-section');
+        const downloadBtn = document.getElementById('download-btn');
+        const errorMessage = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
+        const dropArea = document.getElementById('drop-area');
+
+        // Handle image preview
+        imageUpload.addEventListener('change', function (e) {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    previewImg.src = e.target.result;
+                    imagePreview.classList.remove('hidden');
+                }
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        // Drag and drop support
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.add('border-blue-500', 'bg-blue-50'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.remove('border-blue-500', 'bg-blue-50'), false);
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            imageUpload.files = files;
+
+            if (files && files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    previewImg.src = event.target.result;
+                    imagePreview.classList.remove('hidden');
+                }
+                reader.readAsDataURL(files[0]);
+            }
+        }, false);
+
+        let pollingInterval = null;
+
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const file = imageUpload.files[0];
+            if (!file) {
+                showError('請選擇一張圖片');
+                return;
+            }
+
+            // UI State updates
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            loadingState.classList.remove('hidden');
+            resultSection.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+
+            const formData = new FormData(form);
+
+            try {
+                // 1. 建立任務
+                const response = await fetch('/api/generate-video', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || '伺服器錯誤');
+                }
+
+                const jobId = data.jobId;
+
+                // 2. 啟動定時詢問進度 (Polling)
+                pollJobStatus(jobId);
+
+            } catch (err) {
+                loadingState.classList.add('hidden');
+                showError(err.message);
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        });
+
+        async function pollJobStatus(jobId) {
+            // 每隔 3 秒查詢一次進度 (實務上 Veo 影片可能需查詢 3-5 分鐘)
+            pollingInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`/api/job-status?jobId=${jobId}`);
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        throw new Error(data.error || '查詢狀態錯誤');
+                    }
+
+                    if (data.status === 'completed') {
+                        // 處理完成
+                        clearInterval(pollingInterval);
+                        loadingState.classList.add('hidden');
+                        resultSection.classList.remove('hidden');
+                        downloadBtn.href = data.videoUrl;
+
+                        submitBtn.disabled = false;
+                        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    } else if (data.status === 'failed') {
+                        throw new Error('影片產生失敗');
+                    }
+                    // processing 狀態則繼續等待
+                } catch (err) {
+                    clearInterval(pollingInterval);
+                    loadingState.classList.add('hidden');
+                    showError(err.message);
+
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            }, 3000);
+        }
+
+        function showError(msg) {
+            errorText.textContent = msg;
+            errorMessage.classList.remove('hidden');
+        }
+    </script>
+</body>
+
+</html>

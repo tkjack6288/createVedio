@@ -1,0 +1,7 @@
+node_modules/
+public/output/
+uploads/
+.env
+service-account.json
+test_out.mp4
+*.log
